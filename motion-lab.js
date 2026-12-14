@@ -28,6 +28,7 @@ host.append(counter,tag);
 const state={rotation:0,mx:0,my:0};
 const target={rotation:0,mx:0,my:0};
 let raf=0;
+let lastFrame=0;
 function measure(){
  // One full revolution while scrolling through the hero and into the work threshold.
  const rect=hero.getBoundingClientRect();
@@ -45,8 +46,12 @@ function pointer(event){
 }
 function resetPointer(){target.mx=0;target.my=0;requestFrame()}
 function requestFrame(){if(!raf)raf=requestAnimationFrame(render)}
-function render(){
+function render(now=performance.now()){
  raf=0;
+ const delta=lastFrame?Math.min(now-lastFrame,50):16;
+ lastFrame=now;
+ // Keep the orbit moving while the page is idle; scroll adds to the same rotation.
+ if(!reduced)target.rotation+=delta*.00012;
  const lerp=reduced?1:(mobile.matches?.16:.11);
  state.rotation+=(target.rotation-state.rotation)*lerp;
  state.mx+=(target.mx-state.mx)*(reduced?1:.1);
@@ -82,7 +87,7 @@ function render(){
  host.style.setProperty('--lab-pointer-x-px',(state.mx*(small?0:5)).toFixed(2)+'px');
  host.style.setProperty('--lab-pointer-y-px',(state.my*(small?0:4)).toFixed(2)+'px');
  const error=Math.max(Math.abs(target.rotation-state.rotation),Math.abs(target.mx-state.mx),Math.abs(target.my-state.my));
- if(error>.0008&&!reduced)requestFrame();
+ if(!reduced||error>.0008)requestFrame();
 }
 if(!reduced){
  addEventListener('scroll',measure,{passive:true});
